@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"reflect"
 	"regexp"
 	"runtime"
 	"strings"
@@ -501,8 +500,16 @@ func (sender *Sender) Disappear(lifetime ...time.Duration) {
 }
 
 func (sender *Sender) Copy() core.Sender {
-	new := reflect.Indirect(reflect.ValueOf(interface{}(sender))).Interface().(Sender)
-	return &new
+	sender.RLock()
+	defer sender.RUnlock()
+	copied := &Sender{
+		Message:    sender.Message,
+		deleted:    sender.deleted,
+		reply:      sender.reply,
+		BaseSender: sender.BaseSender,
+		replied:    append([]tb.Message(nil), sender.replied...),
+	}
+	return copied
 }
 
 func (sender *Sender) RecallMessage(ps ...interface{}) error {
